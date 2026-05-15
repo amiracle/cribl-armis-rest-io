@@ -1,4 +1,4 @@
-in_upwind_alerts:
+in_armis_alerts:
   type: collection
   ttl: 4h
   ignoreGroupJobsLimit: false
@@ -34,12 +34,12 @@ in_upwind_alerts:
       pagination:
         type: response_body
         attribute:
-          - nextPage
+          - data.next
         maxPages: 100
       authentication: login
-      loginUrl: "'https://auth.upwind.io/oauth/token'"
-      loginBody: "`client_id=${C.vars['upwind_client_id']}&client_secret=${C.vars['upwind_client_secret']}&grant_type=client_credentials&audience=https://api.upwind.io`"
-      tokenRespAttribute: access_token
+      loginUrl: "`https://${C.vars['armis_tenant_hostname']}/api/v1/access_token/`"
+      loginBody: "`secret_key=${C.vars['armis_api_secret_key']}`"
+      tokenRespAttribute: data.access_token
       getAuthTokenFromHeader: false
       authHeaderKey: Authorization
       authHeaderExpr: "`Bearer ${token}`"
@@ -66,14 +66,14 @@ in_upwind_alerts:
         retryHeaderName: retry-after
       __scheduling:
         stateTracking: {}
-      collectUrl: "`https://api.upwind.io/v1/organizations/${C.vars['upwind_organization_id']}/alerts`"
+      collectUrl: "`https://${C.vars['armis_tenant_hostname']}/api/v1/alerts/`"
       collectRequestParams:
-        - name: from
-          value: "`${C.Time.strftime(state.latestTime || Date.now()/1000 - 60*60*24*7, '%Y-%m-%dT%H:%M:%SZ')}`"
-        - name: to
-          value: "`${C.Time.strftime(latest || Date.now()/1000, '%Y-%m-%dT%H:%M:%SZ')}`"
-        - name: limit
+        - name: aql
+          value: "`in:alerts timeFrame:\"${C.Time.strftime(state.latestTime || Date.now()/1000 - 60*60*24*7, '%Y-%m-%dT%H:%M:%S')}/${C.Time.strftime(latest || Date.now()/1000, '%Y-%m-%dT%H:%M:%S')}\"`"
+        - name: length
           value: "'500'"
+        - name: orderBy
+          value: "'time'"
       collectRequestHeaders:
         - name: Accept
           value: "'application/json'"
@@ -90,126 +90,25 @@ in_upwind_alerts:
       disabled: true
     throttleRatePerSec: "0"
     breakerRulesets:
-      - Upwind API Ruleset
+      - Armis API Ruleset
     metadata:
       - name: __packsource
-        value: "'cribl-upwind-rest-io.upwind-alerts'"
+        value: "'cribl-armis-rest-io.armis-alerts'"
       - name: sourcetype
-        value: "'upwind:alert'"
+        value: "'armis:alert'"
       - name: index
         value: C.vars['default_splunk_index']
   savedState: {}
   notifications: []
-  description: "Collects security alerts from the Upwind Security platform every 5 minutes."
-in_upwind_vulnerabilities:
+  description: "Collects security alerts from the Armis platform every 5 minutes."
+in_armis_devices:
   type: collection
   ttl: 4h
   ignoreGroupJobsLimit: false
   removeFields: []
   resumeOnBoot: false
   schedule:
-    cronSchedule: "*/15 * * * *"
-    maxConcurrentRuns: 1
-    skippable: true
-    run:
-      rescheduleDroppedTasks: true
-      maxTaskReschedule: 1
-      logLevel: info
-      jobTimeout: 60m
-      mode: run
-      timeRangeType: relative
-      timeWarning: {}
-      expression: "true"
-      minTaskSize: 1MB
-      maxTaskSize: 10MB
-      stateTracking:
-        stateUpdateExpression: "__timestampExtracted !== false && {latestTime: (state.latestTime || 0) > _time ? state.latestTime : _time}"
-        stateMergeExpression: "(prevState.latestTime || 0) > newState.latestTime ? prevState : newState"
-        enabled: true
-    enabled: false
-  streamtags: []
-  workerAffinity: false
-  collector:
-    conf:
-      discovery:
-        discoverType: none
-      collectMethod: get
-      pagination:
-        type: response_body
-        attribute:
-          - nextPage
-        maxPages: 100
-      authentication: login
-      loginUrl: "'https://auth.upwind.io/oauth/token'"
-      loginBody: "`client_id=${C.vars['upwind_client_id']}&client_secret=${C.vars['upwind_client_secret']}&grant_type=client_credentials&audience=https://api.upwind.io`"
-      tokenRespAttribute: access_token
-      getAuthTokenFromHeader: false
-      authHeaderKey: Authorization
-      authHeaderExpr: "`Bearer ${token}`"
-      timeout: 0
-      useRoundRobinDns: false
-      disableTimeFilter: false
-      decodeUrl: false
-      rejectUnauthorized: true
-      captureHeaders: false
-      stopOnEmptyResults: true
-      safeHeaders: []
-      retryRules:
-        type: backoff
-        interval: 1000
-        limit: 5
-        multiplier: 2
-        maxIntervalMs: 20000
-        codes:
-          - 429
-          - 503
-        enableHeader: true
-        retryConnectTimeout: false
-        retryConnectReset: false
-        retryHeaderName: retry-after
-      __scheduling:
-        stateTracking: {}
-      collectUrl: "`https://api.upwind.io/v1/organizations/${C.vars['upwind_organization_id']}/vulnerability-findings`"
-      collectRequestParams:
-        - name: last_scan_time
-          value: "`${C.Time.strftime(state.latestTime || Date.now()/1000 - 60*60*24*7, '%Y-%m-%dT%H:%M:%SZ')}`"
-        - name: limit
-          value: "'500'"
-      collectRequestHeaders:
-        - name: Accept
-          value: "'application/json'"
-      username: SET_VARIABLE_INSTEAD
-      password: SET_VARIABLE_INSTEAD
-    destructive: false
-    encoding: utf8
-    type: rest
-  input:
-    type: collection
-    staleChannelFlushMs: 10000
-    sendToRoutes: true
-    preprocess:
-      disabled: true
-    throttleRatePerSec: "0"
-    breakerRulesets:
-      - Upwind API Ruleset
-    metadata:
-      - name: __packsource
-        value: "'cribl-upwind-rest-io.upwind-vulnerabilities'"
-      - name: sourcetype
-        value: "'upwind:vulnerability'"
-      - name: index
-        value: C.vars['default_splunk_index']
-  savedState: {}
-  notifications: []
-  description: "Collects vulnerability findings from the Upwind Security platform every 15 minutes."
-in_upwind_inventory:
-  type: collection
-  ttl: 4h
-  ignoreGroupJobsLimit: false
-  removeFields: []
-  resumeOnBoot: false
-  schedule:
-    cronSchedule: 7 */6 * * *
+    cronSchedule: 11 */6 * * *
     maxConcurrentRuns: 1
     skippable: true
     run:
@@ -235,12 +134,12 @@ in_upwind_inventory:
       pagination:
         type: response_body
         attribute:
-          - nextPage
+          - data.next
         maxPages: 100
       authentication: login
-      loginUrl: "'https://auth.upwind.io/oauth/token'"
-      loginBody: "`client_id=${C.vars['upwind_client_id']}&client_secret=${C.vars['upwind_client_secret']}&grant_type=client_credentials&audience=https://api.upwind.io`"
-      tokenRespAttribute: access_token
+      loginUrl: "`https://${C.vars['armis_tenant_hostname']}/api/v1/access_token/`"
+      loginBody: "`secret_key=${C.vars['armis_api_secret_key']}`"
+      tokenRespAttribute: data.access_token
       getAuthTokenFromHeader: false
       authHeaderKey: Authorization
       authHeaderExpr: "`Bearer ${token}`"
@@ -267,10 +166,16 @@ in_upwind_inventory:
         retryHeaderName: retry-after
       __scheduling:
         stateTracking: {}
-      collectUrl: "`https://api.upwind.io/v1/organizations/${C.vars['upwind_organization_id']}/inventory/assets`"
+      collectUrl: "`https://${C.vars['armis_tenant_hostname']}/api/v1/devices/`"
       collectRequestParams:
-        - name: limit
+        - name: aql
+          value: "'in:devices'"
+        - name: length
           value: "'500'"
+        - name: orderBy
+          value: "'lastSeen'"
+        - name: fields
+          value: "'id,name,type,category,operatingSystem,operatingSystemVersion,manufacturer,model,macAddress,ipAddress,site,zone,riskLevel,firstSeen,lastSeen,tags'"
       collectRequestHeaders:
         - name: Accept
           value: "'application/json'"
@@ -287,18 +192,118 @@ in_upwind_inventory:
       disabled: true
     throttleRatePerSec: "0"
     breakerRulesets:
-      - Upwind API Ruleset
+      - Armis API Ruleset
     metadata:
       - name: __packsource
-        value: "'cribl-upwind-rest-io.upwind-inventory'"
+        value: "'cribl-armis-rest-io.armis-devices'"
       - name: sourcetype
-        value: "'upwind:asset'"
+        value: "'armis:device'"
       - name: index
         value: C.vars['default_splunk_index']
   savedState: {}
   notifications: []
-  description: "Collects asset inventory from the Upwind Security platform every 6 hours."
-in_upwind_threats:
+  description: "Collects device inventory from the Armis platform every 6 hours."
+in_armis_vulnerabilities:
+  type: collection
+  ttl: 4h
+  ignoreGroupJobsLimit: false
+  removeFields: []
+  resumeOnBoot: false
+  schedule:
+    cronSchedule: 23 */6 * * *
+    maxConcurrentRuns: 1
+    skippable: true
+    run:
+      rescheduleDroppedTasks: true
+      maxTaskReschedule: 1
+      logLevel: info
+      jobTimeout: 60m
+      mode: run
+      timeRangeType: relative
+      timeWarning: {}
+      expression: "true"
+      minTaskSize: 1MB
+      maxTaskSize: 10MB
+      stateTracking: {}
+    enabled: false
+  streamtags: []
+  workerAffinity: false
+  collector:
+    conf:
+      discovery:
+        discoverType: none
+      collectMethod: get
+      pagination:
+        type: response_body
+        attribute:
+          - data.next
+        maxPages: 100
+      authentication: login
+      loginUrl: "`https://${C.vars['armis_tenant_hostname']}/api/v1/access_token/`"
+      loginBody: "`secret_key=${C.vars['armis_api_secret_key']}`"
+      tokenRespAttribute: data.access_token
+      getAuthTokenFromHeader: false
+      authHeaderKey: Authorization
+      authHeaderExpr: "`Bearer ${token}`"
+      timeout: 0
+      useRoundRobinDns: false
+      disableTimeFilter: false
+      decodeUrl: false
+      rejectUnauthorized: true
+      captureHeaders: false
+      stopOnEmptyResults: true
+      safeHeaders: []
+      retryRules:
+        type: backoff
+        interval: 1000
+        limit: 5
+        multiplier: 2
+        maxIntervalMs: 20000
+        codes:
+          - 429
+          - 503
+        enableHeader: true
+        retryConnectTimeout: false
+        retryConnectReset: false
+        retryHeaderName: retry-after
+      __scheduling:
+        stateTracking: {}
+      collectUrl: "`https://${C.vars['armis_tenant_hostname']}/api/v1/search/`"
+      collectRequestParams:
+        - name: aql
+          value: "'in:vulnerabilities'"
+        - name: length
+          value: "'500'"
+        - name: orderBy
+          value: "'publishedDate:desc'"
+      collectRequestHeaders:
+        - name: Accept
+          value: "'application/json'"
+      username: SET_VARIABLE_INSTEAD
+      password: SET_VARIABLE_INSTEAD
+    destructive: false
+    encoding: utf8
+    type: rest
+  input:
+    type: collection
+    staleChannelFlushMs: 10000
+    sendToRoutes: true
+    preprocess:
+      disabled: true
+    throttleRatePerSec: "0"
+    breakerRulesets:
+      - Armis API Ruleset
+    metadata:
+      - name: __packsource
+        value: "'cribl-armis-rest-io.armis-vulnerabilities'"
+      - name: sourcetype
+        value: "'armis:vulnerability'"
+      - name: index
+        value: C.vars['default_splunk_index']
+  savedState: {}
+  notifications: []
+  description: "Collects CVE vulnerability definitions from the Armis platform every 6 hours via the Search API."
+in_armis_activities:
   type: collection
   ttl: 4h
   ignoreGroupJobsLimit: false
@@ -334,12 +339,12 @@ in_upwind_threats:
       pagination:
         type: response_body
         attribute:
-          - nextPage
+          - data.next
         maxPages: 100
       authentication: login
-      loginUrl: "'https://auth.upwind.io/oauth/token'"
-      loginBody: "`client_id=${C.vars['upwind_client_id']}&client_secret=${C.vars['upwind_client_secret']}&grant_type=client_credentials&audience=https://api.upwind.io`"
-      tokenRespAttribute: access_token
+      loginUrl: "`https://${C.vars['armis_tenant_hostname']}/api/v1/access_token/`"
+      loginBody: "`secret_key=${C.vars['armis_api_secret_key']}`"
+      tokenRespAttribute: data.access_token
       getAuthTokenFromHeader: false
       authHeaderKey: Authorization
       authHeaderExpr: "`Bearer ${token}`"
@@ -366,14 +371,14 @@ in_upwind_threats:
         retryHeaderName: retry-after
       __scheduling:
         stateTracking: {}
-      collectUrl: "`https://api.upwind.io/v1/organizations/${C.vars['upwind_organization_id']}/threats`"
+      collectUrl: "`https://${C.vars['armis_tenant_hostname']}/api/v1/activities/`"
       collectRequestParams:
-        - name: from
-          value: "`${C.Time.strftime(state.latestTime || Date.now()/1000 - 60*60*24*7, '%Y-%m-%dT%H:%M:%SZ')}`"
-        - name: to
-          value: "`${C.Time.strftime(latest || Date.now()/1000, '%Y-%m-%dT%H:%M:%SZ')}`"
-        - name: limit
+        - name: aql
+          value: "`in:activity timeFrame:\"${Math.ceil((Date.now()/1000 - (earliest || Date.now()/1000 - 1800))/60)} minutes\"`"
+        - name: length
           value: "'500'"
+        - name: orderBy
+          value: "'time'"
       collectRequestHeaders:
         - name: Accept
           value: "'application/json'"
@@ -390,25 +395,25 @@ in_upwind_threats:
       disabled: true
     throttleRatePerSec: "0"
     breakerRulesets:
-      - Upwind API Ruleset
+      - Armis API Ruleset
     metadata:
       - name: __packsource
-        value: "'cribl-upwind-rest-io.upwind-threats'"
+        value: "'cribl-armis-rest-io.armis-activities'"
       - name: sourcetype
-        value: "'upwind:threat'"
+        value: "'armis:activity'"
       - name: index
         value: C.vars['default_splunk_index']
   savedState: {}
   notifications: []
-  description: "Collects runtime threat detections from the Upwind Security platform every 5 minutes."
-in_upwind_identities:
+  description: "Collects device network activity from the Armis platform every 5 minutes."
+in_armis_policies:
   type: collection
   ttl: 4h
   ignoreGroupJobsLimit: false
   removeFields: []
   resumeOnBoot: false
   schedule:
-    cronSchedule: 3 */6 * * *
+    cronSchedule: 17 */6 * * *
     maxConcurrentRuns: 1
     skippable: true
     run:
@@ -434,12 +439,12 @@ in_upwind_identities:
       pagination:
         type: response_body
         attribute:
-          - nextPage
+          - data.next
         maxPages: 100
       authentication: login
-      loginUrl: "'https://auth.upwind.io/oauth/token'"
-      loginBody: "`client_id=${C.vars['upwind_client_id']}&client_secret=${C.vars['upwind_client_secret']}&grant_type=client_credentials&audience=https://api.upwind.io`"
-      tokenRespAttribute: access_token
+      loginUrl: "`https://${C.vars['armis_tenant_hostname']}/api/v1/access_token/`"
+      loginBody: "`secret_key=${C.vars['armis_api_secret_key']}`"
+      tokenRespAttribute: data.access_token
       getAuthTokenFromHeader: false
       authHeaderKey: Authorization
       authHeaderExpr: "`Bearer ${token}`"
@@ -466,9 +471,9 @@ in_upwind_identities:
         retryHeaderName: retry-after
       __scheduling:
         stateTracking: {}
-      collectUrl: "`https://api.upwind.io/v1/organizations/${C.vars['upwind_organization_id']}/identities`"
+      collectUrl: "`https://${C.vars['armis_tenant_hostname']}/api/v1/policies/`"
       collectRequestParams:
-        - name: limit
+        - name: length
           value: "'500'"
       collectRequestHeaders:
         - name: Accept
@@ -486,14 +491,14 @@ in_upwind_identities:
       disabled: true
     throttleRatePerSec: "0"
     breakerRulesets:
-      - Upwind API Ruleset
+      - Armis API Ruleset
     metadata:
       - name: __packsource
-        value: "'cribl-upwind-rest-io.upwind-identities'"
+        value: "'cribl-armis-rest-io.armis-policies'"
       - name: sourcetype
-        value: "'upwind:identity'"
+        value: "'armis:policy'"
       - name: index
         value: C.vars['default_splunk_index']
   savedState: {}
   notifications: []
-  description: "Collects identity data (users, service accounts) from the Upwind Security platform every 6 hours."
+  description: "Collects security policies from the Armis platform every 6 hours."

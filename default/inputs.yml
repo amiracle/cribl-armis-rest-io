@@ -1,4 +1,4 @@
-in_upwind_alerts:
+in_armis_alerts:
   type: collection
   disabled: true
   sendToRoutes: true
@@ -6,15 +6,15 @@ in_upwind_alerts:
     disabled: true
   throttleRatePerSec: "0"
   breakerRulesets:
-    - Upwind API Ruleset
+    - Armis API Ruleset
   metadata:
     - name: __packsource
-      value: "'cribl-upwind-rest-io.upwind-alerts'"
+      value: "'cribl-armis-rest-io.armis-alerts'"
     - name: sourcetype
-      value: "'upwind:alert'"
+      value: "'armis:alert'"
     - name: index
       value: C.vars['default_splunk_index']
-in_upwind_vulnerabilities:
+in_armis_devices:
   type: collection
   disabled: true
   sendToRoutes: true
@@ -22,15 +22,15 @@ in_upwind_vulnerabilities:
     disabled: true
   throttleRatePerSec: "0"
   breakerRulesets:
-    - Upwind API Ruleset
+    - Armis API Ruleset
   metadata:
     - name: __packsource
-      value: "'cribl-upwind-rest-io.upwind-vulnerabilities'"
+      value: "'cribl-armis-rest-io.armis-devices'"
     - name: sourcetype
-      value: "'upwind:vulnerability'"
+      value: "'armis:device'"
     - name: index
       value: C.vars['default_splunk_index']
-in_upwind_inventory:
+in_armis_vulnerabilities:
   type: collection
   disabled: true
   sendToRoutes: true
@@ -38,15 +38,15 @@ in_upwind_inventory:
     disabled: true
   throttleRatePerSec: "0"
   breakerRulesets:
-    - Upwind API Ruleset
+    - Armis API Ruleset
   metadata:
     - name: __packsource
-      value: "'cribl-upwind-rest-io.upwind-inventory'"
+      value: "'cribl-armis-rest-io.armis-vulnerabilities'"
     - name: sourcetype
-      value: "'upwind:asset'"
+      value: "'armis:vulnerability'"
     - name: index
       value: C.vars['default_splunk_index']
-in_upwind_threats:
+in_armis_activities:
   type: collection
   disabled: true
   sendToRoutes: true
@@ -54,15 +54,15 @@ in_upwind_threats:
     disabled: true
   throttleRatePerSec: "0"
   breakerRulesets:
-    - Upwind API Ruleset
+    - Armis API Ruleset
   metadata:
     - name: __packsource
-      value: "'cribl-upwind-rest-io.upwind-threats'"
+      value: "'cribl-armis-rest-io.armis-activities'"
     - name: sourcetype
-      value: "'upwind:threat'"
+      value: "'armis:activity'"
     - name: index
       value: C.vars['default_splunk_index']
-in_upwind_identities:
+in_armis_policies:
   type: collection
   disabled: true
   sendToRoutes: true
@@ -70,11 +70,11 @@ in_upwind_identities:
     disabled: true
   throttleRatePerSec: "0"
   breakerRulesets:
-    - Upwind API Ruleset
+    - Armis API Ruleset
   metadata:
     - name: __packsource
-      value: "'cribl-upwind-rest-io.upwind-identities'"
+      value: "'cribl-armis-rest-io.armis-policies'"
     - name: sourcetype
-      value: "'upwind:identity'"
+      value: "'armis:policy'"
     - name: index
       value: C.vars['default_splunk_index']

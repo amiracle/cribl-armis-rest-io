@@ -1,191 +1,188 @@
-# Upwind Security REST Collector IO
+# Armis Security REST Collector IO
 
-A Cribl Stream Pack for collecting security data from the [Upwind Security](https://upwind.io) platform via its REST API.
+A Cribl Stream pack that collects security data from the [Armis](https://www.armis.com/) platform via the Armis REST API.
 
 ## Overview
 
-Upwind is a Cloud Native Application Protection Platform (CNAPP) that provides inside-out security by correlating runtime sensor data with cloud platform signals. This pack collects the following data types:
+Armis is an agentless IoT/OT/XIoT security platform that discovers and monitors every managed and unmanaged device on the network. This pack collects the following data types:
 
 | Collector | Data Type | Schedule | Sourcetype |
-|---|---|---|---|
-| `in_upwind_alerts` | Security alerts | Every 5 minutes | `upwind:alert` |
-| `in_upwind_threats` | Runtime threat detections | Every 5 minutes | `upwind:threat` |
-| `in_upwind_vulnerabilities` | Vulnerability findings | Every 15 minutes | `upwind:vulnerability` |
-| `in_upwind_inventory` | Asset inventory | Every 6 hours | `upwind:asset` |
-| `in_upwind_identities` | Users & service accounts | Every 6 hours | `upwind:identity` |
+|-----------|-----------|----------|------------|
+| `in_armis_alerts` | Security alerts | Every 5 min | `armis:alert` |
+| `in_armis_devices` | Device inventory | Every 6 hours | `armis:device` |
+| `in_armis_vulnerabilities` | CVE/vulnerability matches | Every 15 min | `armis:vulnerability` |
+| `in_armis_activities` | Network activity | Every 5 min | `armis:activity` |
+| `in_armis_policies` | Security policies | Every 6 hours | `armis:policy` |
 
 ## Prerequisites
 
 - Cribl Stream 4.17.0 or later
-- An active Upwind Security account with API access
-- An Upwind API Key (generated from **Settings > API Keys** in the Upwind console)
-- Your Upwind Organization ID (found in **Settings > Organization**)
+- An active Armis tenant
+- An Armis API Secret Key (Settings > API Management > Integrations)
 
 ## Authentication
 
-This pack uses Bearer token authentication. You will need:
-
-- **API Key**: A long-lived API key generated from the Upwind console. Navigate to **Settings > API Keys > Generate New Key**. Copy the key immediately — it will not be shown again.
-- **Organization ID**: Your Upwind organization identifier. Found in **Settings > Organization** or in the URL when logged into the Upwind console.
-
-> **Note**: OAuth2 client credentials (`upwind_client_id` / `upwind_client_secret`) are defined as variables for future OAuth2 support. If your Upwind environment requires OAuth2 authentication, contact Upwind support for the token endpoint URL and update the collector jobs accordingly.
+This pack uses short-lived Bearer tokens obtained via `POST /api/v1/access_token/`. At the start of each collector run, Cribl submits your `armis_api_secret_key` to the token endpoint and automatically injects the returned `data.access_token` as an `Authorization: Bearer <token>` header on every subsequent request. No manual token management is required.
 
 ## Installation
 
-1. In Cribl Stream, navigate to **Packs > Add Pack > Install from File** (or from the Cribl Pack Dispensary).
-2. Upload or reference this pack.
-3. Configure the required variables (see below).
+1. In Cribl Stream, navigate to **Packs > Add Pack > Install from File**.
+2. Upload the `.crbl` pack file.
+3. Open the pack and configure the required variables (see below).
 4. Enable the collectors you need.
 
 ## Configuration
 
 ### Required Variables
 
-Navigate to **Packs > cribl-upwind-rest-io > Variables** and set the following:
+Navigate to **Packs > cribl-armis-rest-io > Variables** and set:
 
-| Variable | Type | Description |
-|---|---|---|
-| `upwind_api_key` | Encrypted String | **REQUIRED** — Your Upwind API Key |
-| `upwind_organization_id` | String | **REQUIRED** — Your Upwind Organization ID |
+| Variable | Description |
+|----------|-------------|
+| `armis_api_secret_key` | **REQUIRED** — Your Armis API Secret Key. Generate one at **Settings > API Management**. |
+| `armis_tenant_hostname` | **REQUIRED** — Your Armis tenant hostname, e.g. `acme.armis.com`. Do not include `https://`. |
 
 ### Optional Variables
 
-| Variable | Type | Default | Description |
-|---|---|---|---|
-| `upwind_client_id` | String | `YOUR_UPWIND_CLIENT_ID` | OAuth2 Client ID (reserved for future use) |
-| `upwind_client_secret` | Encrypted String | `YOUR_UPWIND_CLIENT_SECRET` | OAuth2 Client Secret (reserved for future use) |
-| `default_splunk_index` | String | `upwind` | Default Splunk index for all collected data |
-| `default_splunk_sourcetype` | String | `upwind:security` | Default Splunk sourcetype (overridden per-collector) |
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `default_splunk_index` | `armis` | Splunk index for all Armis events. |
+| `default_splunk_sourcetype` | `armis:security` | Fallback sourcetype. Each collector overrides this per data type. |
 
 ### Enabling Collectors
 
 All collectors are **disabled by default**. To enable a collector:
 
 1. Navigate to **Data > Sources > Collector Jobs** in Cribl Stream.
-2. Locate the desired `in_upwind_*` job.
+2. Locate the desired `in_armis_*` job.
 3. Click **Edit** and toggle **Enabled** to `on`.
 4. Save the configuration.
 
 ### Routing Data
 
-By default, all collectors send data to **Worker Group Routes** (`sendToRoutes: true`). You can configure routing in your Cribl Stream pipeline to send data to:
-- Splunk (via HEC)
-- Elastic
-- S3
-- Any other configured Cribl output
-
-## Data Schema
-
-### Alerts (`upwind:alert`)
-```json
-{
-  "alertId": "...",
-  "severity": "CRITICAL|HIGH|MEDIUM|LOW|INFORMATIONAL",
-  "title": "...",
-  "description": "...",
-  "resourceId": "...",
-  "resourceType": "...",
-  "createdAt": "2024-01-01T00:00:00Z",
-  "updatedAt": "2024-01-01T00:00:00Z",
-  "status": "OPEN|RESOLVED|SUPPRESSED"
-}
-```
-
-### Vulnerabilities (`upwind:vulnerability`)
-```json
-{
-  "vulnerabilityId": "...",
-  "cveId": "CVE-XXXX-XXXXX",
-  "cvssScore": 9.8,
-  "severity": "CRITICAL|HIGH|MEDIUM|LOW",
-  "packageName": "...",
-  "packageVersion": "...",
-  "fixedVersion": "...",
-  "resourceId": "...",
-  "updatedAt": "2024-01-01T00:00:00Z"
-}
-```
-
-### Assets (`upwind:asset`)
-```json
-{
-  "assetId": "...",
-  "resourceType": "Container|Pod|Node|Function|...",
-  "name": "...",
-  "cloudProvider": "AWS|GCP|Azure",
-  "region": "...",
-  "cluster": "...",
-  "namespace": "...",
-  "lastSeen": "2024-01-01T00:00:00Z"
-}
-```
-
-### Threats (`upwind:threat`)
-```json
-{
-  "threatId": "...",
-  "type": "...",
-  "severity": "CRITICAL|HIGH|MEDIUM|LOW",
-  "description": "...",
-  "resourceId": "...",
-  "processName": "...",
-  "timestamp": "2024-01-01T00:00:00Z"
-}
-```
-
-### Identities (`upwind:identity`)
-```json
-{
-  "identityId": "...",
-  "type": "User|ServiceAccount|Role",
-  "name": "...",
-  "cloudProvider": "AWS|GCP|Azure",
-  "permissions": ["..."],
-  "lastActivity": "2024-01-01T00:00:00Z"
-}
-```
+All collectors send data to Worker Group Routes (`sendToRoutes: true`). Configure your Cribl Stream pipeline to forward data to Splunk HEC, Elastic, S3, or any other output.
 
 ## API Endpoints Used
 
-All requests target `https://api.upwind.io/v1/organizations/{organizationId}/`:
+All requests target `https://<armis_tenant_hostname>`:
 
-| Endpoint | Method | Description |
-|---|---|---|
-| `/alerts` | GET | Security alerts with time-range filtering |
-| `/vulnerabilities` | GET | Vulnerability findings |
-| `/inventory/assets` | GET | Asset inventory |
-| `/threats` | GET | Runtime threat detections |
-| `/identities` | GET | Identity and access data |
+| Collector | Endpoint | Method |
+|-----------|----------|--------|
+| Alerts | `/api/v1/alerts/` | GET |
+| Devices | `/api/v1/devices/` | GET |
+| Vulnerabilities | `/api/v1/vulnerability-matches/` | GET |
+| Activities | `/api/v1/activities/` | GET |
+| Policies | `/api/v1/policies/` | GET |
 
-### Pagination
+## Pagination
 
-Upwind's API uses cursor-based pagination via a `nextPage` field in the response body. The collectors are configured to follow up to 100 pages per run with a page size of 500 records.
+Armis responses wrap records in a `data.results` array and provide a `data.next` cursor URL for subsequent pages. The collectors follow `data.next` up to 100 pages per run with a page size of 500 records. `stopOnEmptyResults` is enabled so runs terminate cleanly when no further data exists.
 
-### Rate Limiting
+## State Tracking
 
-The pack implements exponential backoff retry logic for HTTP `429` (Too Many Requests) and `503` (Service Unavailable) responses, with:
-- Initial retry interval: 1 second
-- Multiplier: 2x
+Time-series collectors (alerts, vulnerabilities, activities) record the latest event timestamp in Cribl job state. On the next run the time-range query parameter is set to `state.latestTime`, so only new records are fetched. Snapshot collectors (devices, policies) perform a full pull on every scheduled run.
+
+The default lookback on a first run (no saved state) is **7 days**.
+
+## Data Schema
+
+### Alert (`armis:alert`)
+```json
+{
+  "alertId": 12345,
+  "type": "Policy Violation",
+  "title": "Unencrypted Protocol Used",
+  "description": "Device used an unencrypted protocol",
+  "severity": "High",
+  "status": "UNHANDLED",
+  "time": "2024-01-15T10:30:00+00:00",
+  "deviceIds": [67890],
+  "site": "HQ",
+  "activityIds": [111213]
+}
+```
+
+### Device (`armis:device`)
+```json
+{
+  "id": 67890,
+  "name": "Medical-Device-01",
+  "type": "Medical Device",
+  "category": "IoT",
+  "operatingSystem": "VxWorks",
+  "operatingSystemVersion": "6.9",
+  "manufacturer": "Acme Medical",
+  "model": "Infusion Pump X",
+  "macAddress": "aa:bb:cc:dd:ee:ff",
+  "ipAddress": "192.168.1.100",
+  "site": "Hospital Floor 3",
+  "zone": "Clinical Network",
+  "riskLevel": 75,
+  "firstSeen": "2023-06-01T08:00:00+00:00",
+  "lastSeen": "2024-01-15T10:28:00+00:00"
+}
+```
+
+### Vulnerability (`armis:vulnerability`)
+```json
+{
+  "deviceId": 67890,
+  "cveUid": "CVE-2021-44228",
+  "cvss2Score": 9.3,
+  "cvss3Score": 10.0,
+  "title": "Log4Shell Remote Code Execution",
+  "risk": "Critical",
+  "patchAvailable": true,
+  "firstDetected": "2024-01-10T00:00:00+00:00",
+  "lastDetected": "2024-01-15T10:00:00+00:00"
+}
+```
+
+### Activity (`armis:activity`)
+```json
+{
+  "activityUUID": "abc123",
+  "type": "Connection",
+  "time": "2024-01-15T10:25:00+00:00",
+  "deviceId": 67890,
+  "remoteDeviceId": 11111,
+  "protocol": "HTTP",
+  "port": 80,
+  "direction": "Outbound"
+}
+```
+
+### Policy (`armis:policy`)
+```json
+{
+  "id": 999,
+  "name": "No Unencrypted Protocols",
+  "description": "Alert when devices use unencrypted network protocols",
+  "enabled": true,
+  "severity": "High",
+  "action": "Alert"
+}
+```
+
+## Rate Limiting
+
+The collectors use exponential backoff for `429` and `503` responses:
+
+- Initial interval: 1 second
+- Multiplier: 2×
 - Maximum interval: 20 seconds
 - Maximum retries: 5
+- Respects the `retry-after` response header
 
 ## Troubleshooting
 
-**Collector returns 401 Unauthorized**
-- Verify `upwind_api_key` is set correctly and has not expired.
-- Ensure the API key has the necessary permissions in the Upwind console.
-
-**Collector returns 403 Forbidden**
-- Verify `upwind_organization_id` is correct.
-- Confirm your API key belongs to the specified organization.
-
-**No data collected**
-- Check that the collector is enabled.
-- Review the Cribl Stream job logs for error messages.
-- Verify network connectivity from Cribl workers to `api.upwind.io`.
-
-**Duplicate events**
-- State tracking is enabled for time-series collectors (alerts, threats). If state is reset, events within the overlap window may be re-collected.
+| Symptom | Likely Cause | Fix |
+|---------|-------------|-----|
+| `401 Unauthorized` | Invalid secret key | Regenerate the API Secret Key in Armis Settings and update `armis_api_secret_key`. |
+| `403 Forbidden` | Insufficient API permissions | Ensure the API key has read access to the required data types in Armis. |
+| No data collected | Wrong tenant hostname | Verify `armis_tenant_hostname` matches your Armis tenant URL exactly (no `https://`). |
+| Duplicate events | State reset or clock skew | Check job state. Collectors deduplicate via timestamp; slight overlap is expected after a restart. |
+| Empty `data.results` | AQL timeframe out of range | Clear job state so collectors fall back to the 7-day default lookback. |
 
 ## License
 
@@ -193,6 +190,6 @@ Apache 2.0 — see [LICENSE](LICENSE).
 
 ## Support
 
-- Upwind documentation: https://docs.upwind.io
-- Cribl community: https://cribl.io/community
-- Pack issues: https://github.com/criblpacks/cribl-upwind-rest-io/issues
+- [Armis API Documentation](https://developer.armis.com/)
+- [Cribl Community](https://community.cribl.io/)
+- [GitHub Issues](https://github.com/criblpacks/cribl-armis-rest-io/issues)

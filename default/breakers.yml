@@ -1,10 +1,10 @@
-Upwind API Ruleset:
+Armis API Ruleset:
   lib: custom
   minRawLength: 256
   rules:
-    - condition: _raw.includes('"severity"') && _raw.includes('"alertId"')
+    - condition: _raw.includes('"alertId"') || _raw.includes('"alertType"')
       type: json_array
-      timestampAnchorRegex: /createdAt/
+      timestampAnchorRegex: /time/
       timestamp:
         type: auto
         length: 150
@@ -17,26 +17,9 @@ Upwind API Ruleset:
       shouldUseDataRaw: false
       jsonExtractAll: false
       eventBreakerRegex: /[\n\r]+(?!\s)/
-      name: Upwind Alerts
-      jsonArrayField: data
-    - condition: _raw.includes('"cveId"') || _raw.includes('"cvssScore"')
-      type: json_array
-      timestampAnchorRegex: /updatedAt/
-      timestamp:
-        type: auto
-        length: 150
-      timestampTimezone: UTC
-      timestampEarliest: -420weeks
-      timestampLatest: +1week
-      maxEventBytes: 134217728
-      disabled: false
-      parserEnabled: false
-      shouldUseDataRaw: false
-      jsonExtractAll: false
-      eventBreakerRegex: /[\n\r]+(?!\s)/
-      name: Upwind Vulnerabilities
-      jsonArrayField: data
-    - condition: _raw.includes('"assetId"') || _raw.includes('"resourceType"')
+      name: Armis Alerts
+      jsonArrayField: data.results
+    - condition: _raw.includes('"deviceId"') && (_raw.includes('"ipAddress"') || _raw.includes('"macAddress"'))
       type: json_array
       timestampAnchorRegex: /lastSeen/
       timestamp:
@@ -51,11 +34,11 @@ Upwind API Ruleset:
       shouldUseDataRaw: false
       jsonExtractAll: false
       eventBreakerRegex: /[\n\r]+(?!\s)/
-      name: Upwind Inventory
-      jsonArrayField: data
-    - condition: "true"
+      name: Armis Devices
+      jsonArrayField: data.results
+    - condition: _raw.includes('"cveUid"') || _raw.includes('"cvss2Score"') || _raw.includes('"cvss3Score"')
       type: json_array
-      timestampAnchorRegex: /timestamp|createdAt|updatedAt/
+      timestampAnchorRegex: /publishedDate/
       timestamp:
         type: auto
         length: 150
@@ -68,6 +51,40 @@ Upwind API Ruleset:
       shouldUseDataRaw: false
       jsonExtractAll: false
       eventBreakerRegex: /[\n\r]+(?!\s)/
-      name: Upwind API Default
-      jsonArrayField: data
-  description: "Event breaking rules for the Upwind Security REST API. Handles alerts, vulnerabilities, inventory, threats, and identity data."
+      name: Armis Vulnerabilities
+      jsonArrayField: data.results
+    - condition: _raw.includes('"activityUUID"') || _raw.includes('"connectionsSummary"')
+      type: json_array
+      timestampAnchorRegex: /time/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: UTC
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 134217728
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: false
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: Armis Activities
+      jsonArrayField: data.results
+    - condition: "true"
+      type: json_array
+      timestampAnchorRegex: /time|createdAt|updatedAt|lastSeen|lastDetected/
+      timestamp:
+        type: auto
+        length: 150
+      timestampTimezone: UTC
+      timestampEarliest: -420weeks
+      timestampLatest: +1week
+      maxEventBytes: 134217728
+      disabled: false
+      parserEnabled: false
+      shouldUseDataRaw: false
+      jsonExtractAll: false
+      eventBreakerRegex: /[\n\r]+(?!\s)/
+      name: Armis API Default
+      jsonArrayField: data.results
+  description: "Event breaking rules for the Armis Security REST API. Handles alerts, devices, vulnerabilities, activities, and policies."

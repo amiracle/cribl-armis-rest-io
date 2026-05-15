@@ -1,12 +1,12 @@
 {
-  "name": "cribl-upwind-rest-io",
+  "name": "cribl-armis-rest-io",
   "version": "1.0.0",
   "minLogStreamVersion": "4.17.0",
   "author": "Cribl Packs Team",
-  "description": "Collector pack to process data from the Upwind Security REST API.",
-  "displayName": "Upwind Security Rest Collector IO",
+  "description": "Collector pack to process data from the Armis Security REST API.",
+  "displayName": "Armis Security Rest Collector IO",
   "tags": {
-    "streamtags": ["upwind", "security", "cnapp"],
+    "streamtags": ["armis", "security", "iot", "ot", "xiot"],
     "dataType": ["logs"],
     "useCase": ["reduction", "routing"]
   },

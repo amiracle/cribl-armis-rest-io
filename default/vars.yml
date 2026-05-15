@@ -1,25 +1,20 @@
-upwind_client_id:
-  type: string
-  lib: custom
-  value: "'YOUR_UPWIND_CLIENT_ID'"
-  description: "REQUIRED: Your Upwind OAuth2 Client ID."
-upwind_client_secret:
+armis_api_secret_key:
   type: encryptedString
   lib: custom
-  value: "YOUR_UPWIND_CLIENT_SECRET"
-  description: "REQUIRED: Your Upwind OAuth2 Client Secret."
-upwind_organization_id:
+  value: "YOUR_ARMIS_SECRET_KEY"
+  description: "REQUIRED: Your Armis API Secret Key. Found in Armis Settings > API Management."
+armis_tenant_hostname:
   type: string
   lib: custom
-  value: "'YOUR_UPWIND_ORGANIZATION_ID'"
-  description: "REQUIRED: Your Upwind Organization ID. Found in the Upwind console URL or Settings."
+  value: "'YOUR_TENANT.armis.com'"
+  description: "REQUIRED: Your Armis tenant hostname (e.g. acme.armis.com). Do not include https://."
 default_splunk_index:
   type: string
   lib: custom
-  value: "'upwind'"
-  description: "Default Splunk index for Upwind data."
+  value: "'armis'"
+  description: "Default Splunk index for Armis data."
 default_splunk_sourcetype:
   type: string
   lib: custom
-  value: "'upwind:security'"
-  description: "Default Splunk sourcetype for Upwind data."
+  value: "'armis:security'"
+  description: "Default Splunk sourcetype for Armis data."
