@@ -42,7 +42,7 @@ in_armis_alerts:
       tokenRespAttribute: data.access_token
       getAuthTokenFromHeader: false
       authHeaderKey: Authorization
-      authHeaderExpr: "`Bearer ${token}`"
+      authHeaderExpr: "`${token}`"
       timeout: 0
       useRoundRobinDns: false
       disableTimeFilter: false
@@ -142,7 +142,7 @@ in_armis_devices:
       tokenRespAttribute: data.access_token
       getAuthTokenFromHeader: false
       authHeaderKey: Authorization
-      authHeaderExpr: "`Bearer ${token}`"
+      authHeaderExpr: "`${token}`"
       timeout: 0
       useRoundRobinDns: false
       disableTimeFilter: false
@@ -244,7 +244,7 @@ in_armis_vulnerabilities:
       tokenRespAttribute: data.access_token
       getAuthTokenFromHeader: false
       authHeaderKey: Authorization
-      authHeaderExpr: "`Bearer ${token}`"
+      authHeaderExpr: "`${token}`"
       timeout: 0
       useRoundRobinDns: false
       disableTimeFilter: false
@@ -347,7 +347,7 @@ in_armis_activities:
       tokenRespAttribute: data.access_token
       getAuthTokenFromHeader: false
       authHeaderKey: Authorization
-      authHeaderExpr: "`Bearer ${token}`"
+      authHeaderExpr: "`${token}`"
       timeout: 0
       useRoundRobinDns: false
       disableTimeFilter: false
@@ -447,7 +447,7 @@ in_armis_policies:
       tokenRespAttribute: data.access_token
       getAuthTokenFromHeader: false
       authHeaderKey: Authorization
-      authHeaderExpr: "`Bearer ${token}`"
+      authHeaderExpr: "`${token}`"
       timeout: 0
       useRoundRobinDns: false
       disableTimeFilter: false
